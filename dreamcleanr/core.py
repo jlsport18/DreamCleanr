@@ -1754,6 +1754,7 @@ def apply_actions(
             else:
                 realized.result = "skipped"
         except Exception as exc:  # pragma: no cover - defensive fallback
+            log.exception("apply_actions: unexpected error on %s target %r", action.target_type, action.target)
             realized.result = "failed"
             realized.reason = f"{action.reason} ({exc})"
         applied.append(realized)
