@@ -1105,6 +1105,7 @@ def list_docker_inventory() -> DockerInventory:
             inventory.timed_out_commands.append(" ".join(command[:3]))
             return []
         if not result["ok"]:
+            log.debug("docker inventory: %s exited %s: %s", " ".join(command[:3]), result.get("returncode"), result.get("stderr", "")[:200])
             return []
         rows: List[Dict[str, Any]] = []
         for line in result["stdout"].splitlines():
@@ -1114,6 +1115,7 @@ def list_docker_inventory() -> DockerInventory:
             try:
                 rows.append(json.loads(line))
             except json.JSONDecodeError:
+                log.debug("docker inventory: non-JSON output from %s; captured in raw_text[%r]", " ".join(command[:3]), field)
                 inventory.raw_text[field] = result["stdout"]
                 return []
         return rows
@@ -1754,6 +1756,7 @@ def apply_actions(
             else:
                 realized.result = "skipped"
         except Exception as exc:  # pragma: no cover - defensive fallback
+            log.exception("apply_actions: unexpected error on %s target %r", action.target_type, action.target)
             realized.result = "failed"
             realized.reason = f"{action.reason} ({exc})"
         applied.append(realized)
