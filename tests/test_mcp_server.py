@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from dreamcleanr import mcp_server
 from dreamcleanr.mcp_server import McpProtocolError, handle_request
 
 
@@ -147,6 +148,19 @@ class McpServerTests(unittest.TestCase):
                 with self.assertRaises(McpProtocolError) as ctx:
                     handle_request({"jsonrpc": "2.0", "id": 7, "method": bad})
                 self.assertEqual(ctx.exception.code, -32601)
+
+    def test_main_loop_reports_unexpected_handler_error_and_keeps_serving(self) -> None:
+        messages = iter([{"jsonrpc": "2.0", "id": 9, "method": "boom"}, None])
+        written: list = []
+        with patch.object(mcp_server, "_read_message", lambda: next(messages)), patch.object(
+            mcp_server, "handle_request", side_effect=RuntimeError("kaboom")
+        ), patch.object(mcp_server, "_write_message", written.append):
+            with self.assertLogs(mcp_server.log, level="ERROR"):
+                self.assertEqual(mcp_server.main(), 0)
+        self.assertEqual(len(written), 1)
+        self.assertEqual(written[0]["id"], 9)
+        self.assertEqual(written[0]["error"]["code"], -32000)
+        self.assertIn("kaboom", written[0]["error"]["message"])
 
 
 if __name__ == "__main__":
