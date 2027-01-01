@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sys
 from pathlib import Path
@@ -10,6 +11,8 @@ from . import __version__
 from .core import CLEANUP_MODES, build_cleanup_report, capture_snapshot, default_report_dir, plan_cleanup
 from .reporting import write_html
 from .scheduler import LABEL, launch_agent_path
+
+log = logging.getLogger(__name__)
 
 SERVER_NAME = "dreamcleanr"
 LATEST_PROTOCOL_VERSION = "2025-11-25"
@@ -401,7 +404,8 @@ def main() -> int:
         except McpProtocolError as exc:
             request_id = message.get("id") if isinstance(message, dict) else None
             _write_message(_error_response(request_id, exc.code, exc.message))
-        except Exception as exc:  # pragma: no cover - defensive protocol safety
+        except Exception as exc:
+            log.exception("MCP request failed unexpectedly")
             request_id = message.get("id") if isinstance(message, dict) else None
             _write_message(_error_response(request_id, -32000, f"DreamCleanr MCP server error: {exc}"))
 
